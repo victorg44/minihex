@@ -66,10 +66,31 @@ let modelsDir: URL = {
     return base.appendingPathComponent("MiniHex/models", isDirectory: true)
 }()
 
+/// Models shipped inside the app bundle (Contents/Resources/models), for the ready-to-use downloads.
+let bundledModelsDir: URL? = Bundle.main.resourceURL?.appendingPathComponent("models", isDirectory: true)
+
+/// Full path of a model: the user's folder first, then the app bundle.
+func modelPath(_ file: String) -> String? {
+    for dir in [modelsDir, bundledModelsDir].compactMap({ $0 }) {
+        let p = dir.appendingPathComponent(file).path
+        if FileManager.default.fileExists(atPath: p) { return p }
+    }
+    return nil
+}
+
+/// All available models (user folder + bundle), without duplicates.
+func availableModels() -> [String] {
+    let names = [modelsDir, bundledModelsDir].compactMap { $0 }.flatMap {
+        (try? FileManager.default.contentsOfDirectory(atPath: $0.path)) ?? []
+    }
+    return Array(Set(names.filter { $0.hasSuffix(".bin") })).sorted()
+}
+
 func modelLabel(_ file: String) -> String {
     switch file {
     case "ggml-base.bin": return "Rapide (base)"
     case "ggml-small-q5_1.bin": return "Précis (small)"
+    case "ggml-large-v3-turbo-q5_0.bin": return "Max (large-v3-turbo)"
     default: return file.replacingOccurrences(of: "ggml-", with: "").replacingOccurrences(of: ".bin", with: "")
     }
 }
@@ -157,8 +178,7 @@ final class Transcriber {
         if loadedModel == model, ctx != nil { return true }
         if let ctx { whisper_free(ctx) }
         ctx = nil; loadedModel = nil
-        let path = modelsDir.appendingPathComponent(model).path
-        guard FileManager.default.fileExists(atPath: path) else { return false }
+        guard let path = modelPath(model) else { return false }
         var cp = whisper_context_default_params()
         cp.use_gpu = false
         ctx = whisper_init_from_file_with_params(path, cp)
@@ -501,6 +521,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         try? FileManager.default.createDirectory(at: modelsDir, withIntermediateDirectories: true)
+        // If the chosen model is missing (first launch of a ready-to-use download), use the best one present.
+        if modelPath(Settings.model) == nil {
+            let avail = availableModels()
+            let order = ["ggml-large-v3-turbo-q5_0.bin", "ggml-small-q5_1.bin", "ggml-base.bin"]
+            if let best = order.first(where: avail.contains) ?? avail.first { Settings.model = best }
+        }
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         setIcon(.idle)
         let menu = NSMenu()
@@ -762,8 +788,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if mic == .denied || mic == .restricted { menu.addItem(item("⚠︎ Autoriser le micro…", #selector(openMicrophone))) }
         menu.addItem(.separator())
 
-        let models = (try? FileManager.default.contentsOfDirectory(atPath: modelsDir.path))?
-            .filter { $0.hasSuffix(".bin") }.sorted() ?? []
+        let models = availableModels()
         menu.addItem(submenu("Modèle", models.map { (modelLabel($0), $0, $0 == Settings.model) }, #selector(pickModel(_:))))
         let langs = [("Français", "fr"), ("Anglais", "en"), ("Détection automatique", "auto")]
         menu.addItem(submenu("Langue", langs.map { ($0.0, $0.1, $0.1 == Settings.language) }, #selector(pickLanguage(_:))))

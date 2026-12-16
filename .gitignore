@@ -1,3 +1,5 @@
 build/
 whisper.cpp/
+models-cache/
+dist/
 .DS_Store
