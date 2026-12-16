@@ -12,11 +12,16 @@ mkdir -p models-cache dist
 
 make_variant() {  # $1 = nom du zip, $2 = fichier modèle
   local name=$1 model=$2
-  [ -f "models-cache/$model" ] || curl -L --fail -o "models-cache/$model" "$HF/$model"
+  # Réutilise le modèle déjà installé pour MiniHex s'il existe, sinon le télécharge.
+  local src="$HOME/Library/Application Support/MiniHex/models/$model"
+  if [ ! -f "$src" ]; then
+    src="models-cache/$model"
+    [ -f "$src" ] || curl -L --fail -o "$src" "$HF/$model"
+  fi
   local tmp; tmp=$(mktemp -d)
   cp -R build/MiniHex.app "$tmp/"
   mkdir -p "$tmp/MiniHex.app/Contents/Resources/models"
-  cp "models-cache/$model" "$tmp/MiniHex.app/Contents/Resources/models/"
+  cp "$src" "$tmp/MiniHex.app/Contents/Resources/models/"
   codesign --force --sign - "$tmp/MiniHex.app"
   rm -f "dist/$name.zip"
   ditto -c -k --keepParent "$tmp/MiniHex.app" "dist/$name.zip"

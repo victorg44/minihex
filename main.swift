@@ -571,6 +571,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let m = NSMenu()
         m.addItem(item(mode == .none ? "Démarrer la dictée" : "Arrêter et transcrire", #selector(toggleFromMenu)))
+        // Model choice right from the Dock icon (right-click): one line per model, current one ticked.
+        let models = availableModels()
+        if !models.isEmpty {
+            m.addItem(.separator())
+            for file in models {
+                let i = item("Version " + modelLabel(file), #selector(pickModel(_:)))
+                i.representedObject = file
+                i.state = file == Settings.model ? .on : .off
+                m.addItem(i)
+            }
+        }
         return m
     }
 
