@@ -8,6 +8,8 @@
 
 *English version below.*
 
+> Inspiré de [Hex](https://github.com/kitlangton/Hex), dont MiniHex est une version minimale indépendante, conçue pour tourner sur des Mac que Hex ne prend pas en charge (macOS 13 Ventura, Mac Intel).
+
 ## Fonctionnalités
 
 - Dictée en maintenant une touche : Option droite ⌥ (par défaut), Option gauche, Commande droite ⌘ ou Fn/🌐.
@@ -82,6 +84,8 @@ defaults delete local.minihex 2>/dev/null
 2. **Get a model:** download `ggml-small-q5_1.bin` (accurate) or `ggml-base.bin` (fast) into `~/Library/Application Support/MiniHex/models` (see the `curl` commands above).
 3. **Grant permissions:** Microphone and Accessibility.
 4. **Use:** hold Right Option ⌥, speak, release. The key, model and language (French, English or auto) can be changed from the menu bar icon. The interface is in French.
+
+Inspired by [Hex](https://github.com/kitlangton/Hex): MiniHex is an independent minimal take on it, built to run on Macs Hex doesn't support (macOS 13 Ventura, Intel Macs).
 
 ## Licence
 
